@@ -1,3 +1,3 @@
-import { mountMoonView } from './moon.js?v=ui-kit-welcome-v3';
+import { mountMoonView } from './moon.js?v=solar-v2';
 
 mountMoonView(document.querySelector('#moon-view'));

@@ -199,7 +199,7 @@ function sourceLabel(url, index, total) {
   }
 }
 
-export function createDrawer(container, { onClose, onFlyTo, onStand, onEarth, onCompare }) {
+export function createDrawer(container, { onClose, onFlyTo, onStand, onEarth, onSun, onCompare }) {
   const title = el('h2', { class: 'drawer__title', id: 'drawer-title' });
   const statusChip = el('span', { class: 'status-chip' });
   const coordsText = el('span', { class: 'mono' });
@@ -227,6 +227,11 @@ export function createDrawer(container, { onClose, onFlyTo, onStand, onEarth, on
   const dataNotes = el('section', { class: 'data-notes', 'aria-labelledby': 'data-notes-title' }, [
     el('h3', { id: 'data-notes-title', class: 'text-xs', text: 'Data notes' }), dataNotesText, dataNotesSource,
   ]);
+  const coverageText = el('p', { class: 'text-xs' });
+  const coordinateSource = el('p', { class: 'text-xs' });
+  const coverage = el('details', { class: 'drawer__terrain' }, [
+    el('summary', { text: 'Terrain coverage' }), coverageText, coordinateSource,
+  ]);
   const visSection = el('section');
   const takeQuote = el('blockquote', { class: 'take' });
   const take = el('section', {}, [el('h3', { text: 'Weston’s take' }), takeQuote]);
@@ -234,6 +239,7 @@ export function createDrawer(container, { onClose, onFlyTo, onStand, onEarth, on
     el('button', { type: 'button', class: 'btn btn--outline', text: 'View from above', onclick: () => onFlyTo() }),
     el('button', { type: 'button', class: 'btn btn--outline', text: 'Stand on surface', onclick: () => onStand() }),
     el('button', { type: 'button', class: 'btn btn--outline', text: 'Look at Earth', onclick: () => onEarth() }),
+    el('button', { type: 'button', class: 'btn btn--outline', text: 'Look at Sun', onclick: () => onSun?.() }),
     el('button', { type: 'button', class: 'btn btn--outline', text: 'Compare', title: 'Add this site to the side-by-side comparison', onclick: () => onCompare?.() }),
   ]);
 
@@ -245,7 +251,7 @@ export function createDrawer(container, { onClose, onFlyTo, onStand, onEarth, on
         el('div', { class: 'drawer__meta' }, [statusChip, el('span', { class: 'coords' }, [coordsText, copyButton])]),
         peek,
       ]),
-      imageSlot, relatedSlot, about, dataNotes, visSection, take, actions,
+      coverage, imageSlot, relatedSlot, about, dataNotes, visSection, take, actions,
     ]),
   ]);
   container.append(drawer);
@@ -281,13 +287,23 @@ export function createDrawer(container, { onClose, onFlyTo, onStand, onEarth, on
     visSection,
     get isOpen() { return !drawer.hidden; },
     setPeek(text) { peek.textContent = text; },
-    show(place, note) {
+    show(place, note, terrainCoverage) {
       const isPoint = place.group === 'point';
       title.textContent = place.name;
       statusChip.textContent = chipText(place);
       const hasCoords = Number.isFinite(place.lat) && Number.isFinite(place.lon);
       coordsText.textContent = hasCoords ? formatCoords(place.lat, place.lon) : 'No published coordinates';
       copyButton.hidden = !hasCoords;
+      coverageText.textContent = terrainCoverage;
+      coordinateSource.replaceChildren();
+      coordinateSource.hidden = !place.coordSource;
+      if (place.coordSource) {
+        coordinateSource.append('Coordinates: ');
+        const href = place.coordSourceUrl;
+        if (/^https?:\/\//i.test(href || '')) {
+          coordinateSource.append(el('a', { href, target: '_blank', rel: 'noopener noreferrer', text: place.coordSource }));
+        } else coordinateSource.append(place.coordSource);
+      }
       imageSlot.hidden = isPoint;
       imageFrame.replaceChildren();
       if (note?.image) {
@@ -298,6 +314,10 @@ export function createDrawer(container, { onClose, onFlyTo, onStand, onEarth, on
           decoding: 'async',
         }));
         imageCaption.textContent = [note.imageCaption, note.imageCredit && `Credit: ${note.imageCredit}`].filter(Boolean).join(' · ');
+        if (/^https?:\/\//i.test(note.imageSource || '')) {
+          if (imageCaption.textContent) imageCaption.append(' · ');
+          imageCaption.append(el('a', { href: note.imageSource, target: '_blank', rel: 'noopener noreferrer', text: 'Image source' }));
+        }
       } else {
         imageFrame.textContent = 'No image yet';
         imageCaption.textContent = '';

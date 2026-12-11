@@ -2,12 +2,13 @@ import { installHelp } from './help.js?v=ui-kit-welcome-v3';
 import * as THREE from 'three';
 import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/controls/OrbitControls.js';
 
-import { addSky } from './sky.js';
+import { addSky } from './sky.js?v=solar-v2';
 import { aimAt, levelFlight, transportFlight, turnFlight } from './flight.js';
 import { createFeatureLabels } from './features.js';
-import { createDrawer, createPins, createSiteList } from './sites.js?v=mission-photo-v5';
+import { createDrawer, createPins, createSiteList } from './sites.js?v=solar-v1';
+import { describeSiteCoverage } from './site-coverage.js';
 import { bindPopover, closeOpenPopover, makePanelDraggable, el, icons, isTextField, reducedMotion } from './ui.js';
-import { createTerrain } from './terrain.js';
+import { createTerrain } from './terrain.js?v=solar-v1';
 import { createHorizonSource } from './horizon.js';
 import { createComparePanel } from './compare.js';
 
@@ -82,7 +83,8 @@ function landingCatalog(text) {
     const id = cells[index.id];
     if (!id) continue;
     const kind = cells[index.kind] || '';
-    catalog.set(id, { approximate: isApproximateSource(cells[index.coord_source] || ''), kind, failed: kind === 'failed landing' });
+    const coordSource = cells[index.coord_source] || '';
+    catalog.set(id, { approximate: isApproximateSource(coordSource), kind, failed: kind === 'failed landing', coordSource, coordSourceUrl: cells[index.coord_source_url] });
   }
   return catalog;
 }
@@ -91,7 +93,7 @@ function collectPlaces(demSites, previewSites, catalog = new Map()) {
   const places = [];
   function decorate(place) {
     const row = catalog.get(place.id);
-    if (row) Object.assign(place, { approximate: row.approximate, kind: row.kind, failed: row.failed });
+    if (row) Object.assign(place, { ...row });
     return place;
   }
   function duplicateOf(place) {
@@ -240,8 +242,8 @@ async function loadMoon(container, loadingStatus) {
   const [demResponse, previewResponse, notesResponse, photosResponse, catalogResponse, writeupsResponse, featuresResponse, horizonsResponse] = await Promise.all([
     fetch(new URL('site-dems/index.json', dataDirectory)),
     fetch(new URL('site-previews/index.json?v=clps-final-2026', dataDirectory)),
-    fetch(new URL('site-notes.json', dataDirectory)),
-    fetch(new URL('site-photos/index.json?v=audit-2026-11-15', dataDirectory)),
+    fetch(new URL('site-notes.json?v=site-coverage-v1', dataDirectory)),
+    fetch(new URL('site-photos/index.json?v=solar-v1', dataDirectory)),
     fetch(new URL('landing-sites.csv?v=pin-status-v2', dataDirectory)),
     fetch(new URL('site-writeups.json?v=audit-2026-11-15', dataDirectory)),
     fetch(new URL('features.json', dataDirectory)),
@@ -331,6 +333,7 @@ async function loadMoon(container, loadingStatus) {
   if (params.get('wire') === '1') terrain.setWireframe(true);
 
   const places = collectPlaces(demIndex.sites, previewIndex.sites, catalog);
+  const demById = new Map((demIndex.sites || []).map((dem) => [dem.id, dem]));
   const findNote = noteFinder(siteNotes);
   const placesById = new Map(places.map((place) => [place.id, place]));
 
@@ -338,7 +341,8 @@ async function loadMoon(container, loadingStatus) {
     onClose: () => clearSelection(),
     onFlyTo: () => { if (currentPlace) focusPlace(currentPlace, { surface: false }); },
     onStand: () => { if (currentPlace) focusPlace(currentPlace); },
-    onEarth: lookAtEarth,
+    onEarth: () => lookAtSkyObject(sky?.earth.position),
+    onSun: () => lookAtSkyObject(sky?.sunPosition),
     onCompare: () => compare?.open(currentPlace),
   });
 
@@ -375,6 +379,7 @@ async function loadMoon(container, loadingStatus) {
 
   const canvas = renderer.domElement;
   let controls;
+  let navigationRevision = 0;
   function createOrbitControls(up) {
     controls?.dispose();
     camera.up.copy(up);
@@ -382,6 +387,7 @@ async function loadMoon(container, loadingStatus) {
     const position = camera.position.clone();
     const orientation = camera.quaternion.clone();
     controls = new OrbitControls(camera, canvas);
+    controls.addEventListener('start', () => { navigationRevision++; });
     camera.position.copy(position);
     camera.quaternion.copy(orientation);
     controls.enablePan = false;
@@ -480,9 +486,12 @@ async function loadMoon(container, loadingStatus) {
     ]));
   }
   if (sky) {
+    const glareToggle = el('input', { type: 'checkbox', id: 'layer-sun-glare', checked: true });
+    glareToggle.addEventListener('change', () => sky.setSunGlare(glareToggle.checked));
+    layerRows.push(el('div', { class: 'switch-row' }, [el('label', { for: 'layer-sun-glare', text: 'Sun glare' }), glareToggle]));
     const starsToggle = el('input', { type: 'checkbox', id: 'layer-stars', checked: true });
     starsToggle.addEventListener('change', () => sky.setStars(starsToggle.checked));
-    layerRows.push(el('div', { class: 'switch-row' }, [el('label', { for: 'layer-stars', text: 'Stars' }), starsToggle]));
+    layerRows.push(el('div', { class: 'switch-row' }, [el('label', { for: 'layer-stars', text: 'Stars (dim in surface daylight)' }), starsToggle]));
   }
   const namesToggle = el('input', { type: 'checkbox', id: 'layer-feature-names', checked: true });
   namesToggle.addEventListener('change', () => featureLabels?.setEnabled(namesToggle.checked));
@@ -866,7 +875,6 @@ async function loadMoon(container, loadingStatus) {
     sky?.analyze(scratch.clone().multiplyScalar(1 + (terrain.sampleMeters(scratch) || 0) / MOON_RADIUS_METERS), place.name);
   }
 
-  let navigationRevision = 0;
   function focusPlace(place, { surface = true, instant = false } = {}) {
     const revision = ++navigationRevision;
     if (!place) {
@@ -882,7 +890,7 @@ async function loadMoon(container, loadingStatus) {
     if (changed) {
       railDismissed = false;
       const note = place.group === 'point' ? null : attachPhoto(attachWriteup(findNote(place), place, writeupsById), place, photosById, dataDirectory);
-      drawer.show(place, note);
+      drawer.show(place, note, describeSiteCoverage(demById.get(place.id)));
       if (Number.isFinite(place.lat) && Number.isFinite(place.lon)) analyzePlace(place);
     }
     updateRail();
@@ -902,12 +910,12 @@ async function loadMoon(container, loadingStatus) {
     });
   }
 
-  function lookAtEarth() {
-    if (!sky) return;
+  function lookAtSkyObject(position) {
+    if (!position) return;
     // Orbit constraints are inappropriate for looking out from a fixed observer.
     // Do not request pointer lock: the drawer and timeline remain usable.
     if (!freeFlight) enterFlight(false);
-    aimAt(camera, sky.earth.position);
+    aimAt(camera, position);
   }
 
   function updateFlightLook(deltaX, deltaY) {
@@ -1261,6 +1269,13 @@ async function loadMoon(container, loadingStatus) {
     camera.updateMatrixWorld();
     pins.update(camera, (direction) => terrain.surfaceRadius(direction), container.clientWidth, container.clientHeight, realDelta);
     featureLabels?.update(camera, (direction) => terrain.surfaceRadius(direction), container.clientWidth, container.clientHeight, realDelta);
+    if (sky) {
+      const cameraRadius = camera.position.length();
+      const altitudeM = cameraRadius < 1.04
+        ? (cameraRadius - terrain.surfaceRadius(camera.position)) * MOON_RADIUS_METERS
+        : Infinity;
+      sky.placeSun(camera.position, altitudeM);
+    }
     renderer.render(scene, camera);
     if (swayView) {
       camera.quaternion.copy(walkOrientation);

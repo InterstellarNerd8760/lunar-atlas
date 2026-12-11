@@ -28,6 +28,15 @@ These include LROC Narrow Angle Camera views of Surveyor 1, 5, 6, and 7; Luna 16
 
 Featured-image pages are on [lroc.im-ldi.com](https://lroc.im-ldi.com/images). Region mosaics are LROC NAC ROI products from [data.lroc.im-ldi.com](https://data.lroc.im-ldi.com/). Luna 13 uses a crop of the bundled LROC WAC EMP mosaic around a historical (not LROC-confirmed) coordinate, because no clearly licensed surface photograph was available.
 
+### Post-submission polar orbital imagery
+
+Resized for the site drawers. These are LROC orbital products (not surface-level photographs). Use the product pages for coverage and processing details.
+
+- [Shackleton Rim NAC orthomosaic](https://data.lroc.im-ldi.com/lroc/view_rdr_product/NAC_DTM_ESALL_SR12_NACMOS_2M), NASA/GSFC/Arizona State University (LROC); DLR stereo processing.
+- [Connecting Ridge NAC orthophoto](https://data.lroc.im-ldi.com/lroc/view_rdr_product/NAC_DTM_SHACKRDGE02_M139797542_350CM), NASA/GSFC/Arizona State University (LROC).
+
+The [LROC reuse terms](https://www.lroc.im-ldi.com/about/terms) distinguish public-domain PDS archive products from editorial website materials.
+
 ### Other NASA media
 
 | File | Photograph | Credit | License |
@@ -45,7 +54,7 @@ Carroll is a proposed name from the Artemis II crew, not an official IAU name. I
 
 ## Externally hosted supplemental images (not bundled)
 
-The 37 primary site photographs remain local; the `additionalImage` metadata adds third-party images as credited secondary references. **Hosting and citation are not guarantees of unrestricted reuse.** External embeds may fail independently of the application; the NASA/LROC primary photograph remains available.
+The primary site images remain local; the `additionalImage` metadata adds third-party images as credited secondary references. **Hosting and citation are not guarantees of unrestricted reuse.** External embeds may fail independently of the application; the NASA/LROC primary photograph remains available.
 
 - **Blue Ghost 1:** Firefly Aerospace flight/descent photo, [mission source](https://fireflyspace.com/news/blue-ghost-mission-1-live-updates/).
 - **IM-1 / IM-2:** actual Intuitive Machines spacecraft photographs, from the [IM-1 mission](https://www.intuitivemachines.com/im-1) and [IM-2 mission](https://www.intuitivemachines.com/im-2) or original partner releases. Athena is pictured **before launch**, not after touchdown.
