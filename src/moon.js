@@ -2,7 +2,7 @@ import { installHelp } from './help.js?v=ui-kit-welcome-v3';
 import * as THREE from 'three';
 import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/controls/OrbitControls.js';
 
-import { addSky } from './sky.js?v=solar-v1';
+import { addSky } from './sky.js?v=solar-v2';
 import { aimAt, levelFlight, transportFlight, turnFlight } from './flight.js';
 import { createFeatureLabels } from './features.js';
 import { createDrawer, createPins, createSiteList } from './sites.js?v=solar-v1';
@@ -491,7 +491,7 @@ async function loadMoon(container, loadingStatus) {
     layerRows.push(el('div', { class: 'switch-row' }, [el('label', { for: 'layer-sun-glare', text: 'Sun glare' }), glareToggle]));
     const starsToggle = el('input', { type: 'checkbox', id: 'layer-stars', checked: true });
     starsToggle.addEventListener('change', () => sky.setStars(starsToggle.checked));
-    layerRows.push(el('div', { class: 'switch-row' }, [el('label', { for: 'layer-stars', text: 'Stars' }), starsToggle]));
+    layerRows.push(el('div', { class: 'switch-row' }, [el('label', { for: 'layer-stars', text: 'Stars (dim in surface daylight)' }), starsToggle]));
   }
   const namesToggle = el('input', { type: 'checkbox', id: 'layer-feature-names', checked: true });
   namesToggle.addEventListener('change', () => featureLabels?.setEnabled(namesToggle.checked));
@@ -1269,7 +1269,13 @@ async function loadMoon(container, loadingStatus) {
     camera.updateMatrixWorld();
     pins.update(camera, (direction) => terrain.surfaceRadius(direction), container.clientWidth, container.clientHeight, realDelta);
     featureLabels?.update(camera, (direction) => terrain.surfaceRadius(direction), container.clientWidth, container.clientHeight, realDelta);
-    sky?.placeSun(camera.position);
+    if (sky) {
+      const cameraRadius = camera.position.length();
+      const altitudeM = cameraRadius < 1.04
+        ? (cameraRadius - terrain.surfaceRadius(camera.position)) * MOON_RADIUS_METERS
+        : Infinity;
+      sky.placeSun(camera.position, altitudeM);
+    }
     renderer.render(scene, camera);
     if (swayView) {
       camera.quaternion.copy(walkOrientation);

@@ -17,3 +17,15 @@ The 30-day visibility comparison (Nov. 14–Dec. 14, 2026 UTC) uses six-hour sam
 - Apollo 11: the Nov. 22, 2026 00:00 UTC view showed a readable daylight horizon and the landing marker.
 - Shackleton rim and Connecting ridge: the loaded 5 m views still showed geometric-looking dark bands or wedges at eye height. Keep the terrain-rendering check open; this pass did not establish whether those edges came from stitching, shading, or both.
 - Chang’e 4: the site panel correctly distinguished the sourced position from the absence of a dedicated terrain grid. Phone-sized Chromium exercised entry to Walk and the Run and Jump controls. Physical iPhone Safari and Intel Mac performance remain unverified.
+
+### Sun as seen from the surface
+
+The Sun keeps its modeled photosphere angular diameter (~0.53° at 1 AU).
+The white core and optional compact halo represent camera/eye glare rather
+than scattered light in an atmosphere. Surface daylight dims the star
+background as an exposure choice; the full star field returns at night
+and away from the surface. The transition uses local vertical, not terrain
+occlusion, and does not affect the ephemeris or visibility analysis.
+The [NASA Apollo 12 lighting reference, Figure 9.3-1](https://ntrs.nasa.gov/api/citations/20240016463/downloads/1-3-25%2020240016463.pdf)
+illustrates the glare; the Atlas does not replicate that camera's lens.
+The terrain still does not cast Sun shadows in the 3D view.

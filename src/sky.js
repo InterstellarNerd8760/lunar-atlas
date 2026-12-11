@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { solarDiskPlaneRadius, SUN_GLARE_FACTOR, SUN_PLANE_DISTANCE, sunVertex, sunFragment } from './sun-visual.js';
+import { solarDiskPlaneRadius, SUN_GLARE_FACTOR, SUN_PLANE_DISTANCE, sunVertex, sunFragment, surfaceStarExposure } from './sun-visual.js?v=solar-v2';
 import { createVisibilityPanel, utcLabel } from './visibility.js';
 import { bindPopover, el, icons, reducedMotion } from './ui.js';
 
@@ -75,9 +75,14 @@ export async function addSky(scene, camera, sunlight, container, { visibilitySec
   const backgroundColor = scene.background;
   let starMap = null;
   let starsOn = true;
+  let starExposure = 1;
+  const unexposedStars = stars.material.color.clone();
   function updateStars() {
-    stars.visible = starsOn && !starMap;
-    scene.background = starsOn && starMap ? starMap : backgroundColor;
+    const visible = starsOn && starExposure > 0.005;
+    stars.visible = visible && !starMap;
+    scene.background = visible && starMap ? starMap : backgroundColor;
+    scene.backgroundIntensity = visible && starMap ? starExposure : 1;
+    stars.material.color.copy(unexposedStars).multiplyScalar(starExposure);
   }
 
   const loader = new THREE.TextureLoader();
@@ -121,8 +126,14 @@ export async function addSky(scene, camera, sunlight, container, { visibilitySec
     earth,
     sunPosition,
     setSunGlare(on) { sunlightDisk.material.uniforms.uGlare.value = on ? 1 : 0; },
-    placeSun(observer) {
+    placeSun(observer, altitudeM = Infinity) {
       sunFromObserver.subVectors(sunPosition, observer);
+      const solarUp = sunFromObserver.dot(observer) / (sunFromObserver.length() * (observer.length() || 1));
+      const exposure = surfaceStarExposure(altitudeM, solarUp);
+      if (exposure !== starExposure) {
+        starExposure = exposure;
+        updateStars();
+      }
       const radius = solarDiskPlaneRadius(sunFromObserver.length() * MOON_RADIUS_KM);
       // Keep both Moon and Earth in front of the solar disk in the depth buffer.
       sunlightDisk.position.copy(sunFromObserver.setLength(SUN_PLANE_DISTANCE)).add(observer);
