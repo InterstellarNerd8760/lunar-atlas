@@ -460,6 +460,24 @@
         "source": "https://www.blueorigin.com/blue-moon",
         "kind": "artist’s concept"
       }
+    },
+    {
+      "id": "site04",
+      "file": "shackleton-rim.jpg",
+      "title": "Orbital mosaic of Shackleton crater’s rim",
+      "caption": "Cropped LRO Narrow Angle Camera orbital orthomosaic of Shackleton’s rim. The bright rim borders terrain in deep shadow.",
+      "credit": "NASA/GSFC/Arizona State University (LROC); DLR stereo processing",
+      "license": "Public domain LROC PDS archive product; attribution requested",
+      "source_page_url": "https://data.lroc.im-ldi.com/lroc/view_rdr_product/NAC_DTM_ESALL_SR12_NACMOS_2M"
+    },
+    {
+      "id": "site01",
+      "file": "connecting-ridge.jpg",
+      "title": "Orbital orthophoto of the Shackleton–de Gerlache Connecting Ridge",
+      "caption": "Cropped LRO Narrow Angle Camera orbital view of terrain along the Shackleton–de Gerlache Connecting Ridge, about 1.5 km from the Atlas pin.",
+      "credit": "NASA/GSFC/Arizona State University (LROC)",
+      "license": "Public domain LROC PDS archive product; attribution requested",
+      "source_page_url": "https://data.lroc.im-ldi.com/lroc/view_rdr_product/NAC_DTM_SHACKRDGE02_M139797542_350CM"
     }
   ],
   "note": "Site drawer photographs. Paths are relative to this directory. Credits are also listed in docs/CREDITS.md."

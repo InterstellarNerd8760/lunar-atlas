@@ -1,11 +1,11 @@
 import * as THREE from 'three';
+import { solarDiskPlaneRadius, SUN_GLARE_FACTOR, SUN_PLANE_DISTANCE, sunVertex, sunFragment } from './sun-visual.js';
 import { createVisibilityPanel, utcLabel } from './visibility.js';
 import { bindPopover, el, icons, reducedMotion } from './ui.js';
 
 const AU_KM = 149597870.7;
 const MOON_RADIUS_KM = 1737.4;
 const degrees = Math.PI / 180;
-const sunDisplayDistance = 72;
 const textureDirectory = new URL('../public/data/sky/', import.meta.url);
 
 async function loadColorTexture(loader, filename) {
@@ -38,8 +38,15 @@ export async function addSky(scene, camera, sunlight, container, { visibilitySec
   }));
 
   const sunlightDisk = new THREE.Mesh(
-    new THREE.SphereGeometry(1, 32, 16),
-    new THREE.MeshBasicMaterial({ color: 0xffe1a2, toneMapped: false }),
+    new THREE.PlaneGeometry(2, 2),
+    new THREE.ShaderMaterial({
+      vertexShader: sunVertex,
+      fragmentShader: sunFragment,
+      uniforms: { uGlare: { value: 1 } },
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+    }),
   );
   const earth = new THREE.Mesh(
     new THREE.SphereGeometry(6371 / MOON_RADIUS_KM, 32, 24),
@@ -98,9 +105,6 @@ export async function addSky(scene, camera, sunlight, container, { visibilitySec
     const fraction = index % 1;
     sunPosition.copy(first.sun).lerp(next.sun, fraction);
     sunlight.position.copy(sunPosition).normalize().multiplyScalar(4);
-    sunlightDisk.position.copy(sunPosition).setLength(sunDisplayDistance);
-    const sunDisplayRadius = sunDisplayDistance * 695700 / (sunPosition.length() * MOON_RADIUS_KM);
-    sunlightDisk.scale.setScalar(sunDisplayRadius);
     earth.position.copy(first.earth).lerp(next.earth, fraction);
     earthshine.position.copy(earth.position).normalize().multiplyScalar(4);
     const phase = (1 + earth.position.clone().negate().normalize().dot(sunPosition.clone().sub(earth.position).normalize())) / 2;
@@ -112,8 +116,19 @@ export async function addSky(scene, camera, sunlight, container, { visibilitySec
 
   // Start with sunlight crossing the visible face so craters show their relief.
   camera.position.copy(sunlight.position).normalize().add(new THREE.Vector3(1.15, 0.25, 0)).setLength(3.1);
+  const sunFromObserver = new THREE.Vector3();
   return {
     earth,
+    sunPosition,
+    setSunGlare(on) { sunlightDisk.material.uniforms.uGlare.value = on ? 1 : 0; },
+    placeSun(observer) {
+      sunFromObserver.subVectors(sunPosition, observer);
+      const radius = solarDiskPlaneRadius(sunFromObserver.length() * MOON_RADIUS_KM);
+      // Keep both Moon and Earth in front of the solar disk in the depth buffer.
+      sunlightDisk.position.copy(sunFromObserver.setLength(SUN_PLANE_DISTANCE)).add(observer);
+      sunlightDisk.scale.setScalar(radius * SUN_GLARE_FACTOR);
+      sunlightDisk.lookAt(observer);
+    },
     analyze: visibility.analyze,
     positions,
     timeline,

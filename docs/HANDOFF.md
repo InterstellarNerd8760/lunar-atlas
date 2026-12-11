@@ -23,7 +23,7 @@ All grids store heights in meters above a 1,737.4 km sphere, row-major, north ro
 | Layer | File(s) | Grid | Post spacing | Size |
 |---|---|---|---|---|
 | Global, startup | `public/data/global-height/global-height.f32` | 1024×512, simple cylindrical, 180 W to 180 E | ~10.7 km | 2.0 MB |
-| Global, hi-res | `public/data/global-height/global-height-hi.i16` | 5760×2880 (LOLA LDEM_16, native), same extent | ~474 m | 33.2 MB |
+| Global, hi-res | `public/data/global-height/global-height-hi.i16` | 5760×2880 (LOLA LDEM_16, native), same extent | ~1.9 km north–south per sample | 33.2 MB |
 | South pole | `public/data/south-pole-lola/` | south polar stereographic | see its json | existing |
 | Apollo regional | `public/data/site-regions/apollo-{11,12,14,15,16,17}/*-region.i16` + `index.json` | 1280×1280, azimuthal equidistant on the site, ±80 km | 125 m (SLDEM2015 256 ppd ≈ 118 m) | 3.3 MB each, 19.7 MB total |
 | Site DTMs | `public/data/site-dems/<id>/` + `index.json` | NAC DTMs: 4 km aeqd crops at 2 m (5 m for Apollo 17). PGDA 5 m grids at the south pole. | 2–5 m | existing |

@@ -201,13 +201,16 @@ void main() {
   tw /= tw.x + tw.y + tw.z;
   // Each octave fades before it shrinks below a few pixels, so the grain reads
   // as surface texture instead of aliasing into speckle near the horizon.
-  float fadeFine = 1.0 - smoothstep(120.0, 700.0, distM);
-  float fadeMid = 1.0 - smoothstep(300.0, 2000.0, distM);
+  vec3 texel = fwidth(pm);
+  float footprint = max(max(texel.x, texel.y), texel.z);
+  float fadeFine = (1.0 - smoothstep(120.0, 700.0, distM)) * (1.0 - smoothstep(0.75, 2.0, footprint));
+  float fadeMid = (1.0 - smoothstep(300.0, 2000.0, distM)) * (1.0 - smoothstep(3.0, 8.0, footprint));
   // The coarse octave stands in for relief LOLA cannot resolve, so it mostly
   // gives way inside site DEMs, which carry that relief themselves.
-  float fadeCoarse = (1.0 - smoothstep(400.0, 4000.0, distM)) * mix(0.3, 1.0, vMicroW);
+  float fadeCoarse = (1.0 - smoothstep(400.0, 4000.0, distM)) * mix(0.3, 1.0, vMicroW)
+    * (1.0 - smoothstep(12.0, 32.0, footprint));
   vec3 N = normalize(vNormal);
-  if (fadeCoarse > 0.002) {
+  if (max(max(fadeFine, fadeMid), fadeCoarse) > 0.002) {
     vec4 g2 = grain(pm, tw, 2.0);
     vec4 g8 = grain(pm, tw, 8.0);
     vec4 g32 = grain(pm, tw, 32.0);
@@ -1141,7 +1144,7 @@ export async function createTerrain({ scene, renderer, dataDirectory, demCatalog
       dem.resolutionM = meta.resolutionM || dem.resolutionM;
       const span = Math.max(dem.east - dem.west, dem.north - dem.south);
       // Regional SLDEM crops feather into the global grid over a wide band so
-      // the 125 m -> ~470 m step is not visible; site DTMs keep the tight band.
+      // the 125 m -> ~1.9 km step is not visible; site DTMs keep the tight band.
       dem.margin = dem.region ? span * 0.2 : Math.min(Math.max(span * 0.25, 200), 8000);
       dem.voidMargin = Math.min(dem.margin, 600);
       dem.voidGrid = voidDistance(dem);
@@ -1300,14 +1303,11 @@ export async function createTerrain({ scene, renderer, dataDirectory, demCatalog
 
   function preloadSite(id) {
     const dem = dems.find((entry) => entry.id === id);
+    for (const other of dems) other.pinned = other === dem;
     if (!dem) return Promise.resolve(false);
-    dem.pinned = true;
-    for (const other of dems) {
-      if (other !== dem) other.pinned = false;
-    }
     if (dem.data) return Promise.resolve(true);
     if (!dem.loading) dem.loading = fetchDem(dem).finally(() => { dem.loading = null; });
-    return dem.loading.then(() => true);
+    return dem.loading.then(() => Boolean(dem.data));
   }
 
   function surfaceRadius(position) {

@@ -19,8 +19,8 @@
   },
   {
     "name": "Connecting Ridge",
-    "notes": "Informal name (Shackleton–de Gerlache Connecting Ridge); not in the IAU gazetteer. Coordinates are the published center of LROC NAC DTM product NAC\\_DTM\\_SHACKRDGE02, not a surveyed peak. Product coverage is about 89.37°S–89.63°S, 209.81°E–239.10°E.",
-    "source": "https://data.lroc.im-ldi.com/lroc/view_rdr/NAC_DTM_SHACKRDGE02",
+    "notes": "This pin marks the center of NASA GSFC PGDA Site01, a local elevation grid on the ridge between Shackleton and de Gerlache. It is a terrain reference, not a surveyed summit or a selected landing coordinate.",
+    "source": "https://pgda.gsfc.nasa.gov/products/78",
     "status": "Notable south-pole feature"
   },
   {
@@ -109,8 +109,8 @@
   },
   {
     "name": "Shackleton rim",
-    "notes": "IAU crater-center coordinates from the USGS Gazetteer of Planetary Nomenclature (Feature 5450, Shackleton; planetographic, +East; diameter 20.92 km). No single official coordinate is published for a specific point on the rim; the rim lies roughly one radius (\\~10 km) from this center.",
-    "source": "https://planetarynames.wr.usgs.gov/Feature/5450",
+    "notes": "This pin is at the center of the bundled NASA GSFC PGDA Site04 elevation grid on the rim. It is not the IAU Gazetteer center of the crater; select Shackleton floor for that separate reference.",
+    "source": "https://pgda.gsfc.nasa.gov/products/78",
     "status": "Notable south-pole feature"
   },
   {
