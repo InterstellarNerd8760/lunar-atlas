@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { findPhoto } from '../src/site-photos.js';
+import { findPhoto, photoImageUrl } from '../src/site-photos.js';
 
 const root = new URL('../public/data/', import.meta.url);
 const readJson = (file) => JSON.parse(readFileSync(new URL(file, root), 'utf8'));
@@ -51,10 +51,43 @@ test('does not infer a different Artemis region from an unrelated name', () => {
   assert.equal(findPhoto({ id: 'unknown', name: 'Unknown terrain' }, photos), null);
 });
 
-test('every manifest row names a credited local primary image and a unique id', () => {
+test('every manifest row names one valid credited primary image and a unique id', () => {
   assert.equal(photos.size, manifest.photos.length);
   for (const photo of manifest.photos) {
-    assert.match(photo.file, /\.(jpg|jpeg|png|webp)$/i);
+    assert.notEqual(Boolean(photo.file), Boolean(photo.image_url), photo.id);
+    assert.ok(photoImageUrl(photo, root), photo.id + ': invalid image location');
     assert.ok(photo.credit && photo.caption && photo.license && photo.source_page_url, photo.id);
   }
+});
+
+
+test('remaining landing attempts, planned regions and polar features have exact entries', () => {
+  const ids = [
+    'hakuto-r-m1', 'luna-25-impact',
+    'clps-im3-reiner-gamma', 'clps-blueghost3-gruithuisen', 'clps-draper-schrodinger',
+    'site01', 'site04', 'sl3', 'site07', 'site11', 'site42', 'shackleton-floor',
+  ];
+  for (const id of ids) {
+    const entry = [...dems, ...preview].find(entry => (entry.id || String(entry.siteId || '').toLowerCase()) === id);
+    const place = entry && { ...entry, id };
+    assert.ok(place, id + ': absent from the terrain/preview catalog');
+    const photo = findPhoto(place, photos);
+    assert.equal(photo?.id, id);
+    assert.ok(photo.kind, id + ': missing imagery kind');
+    assert.ok(photoImageUrl(photo, root));
+  }
+});
+
+test('source-hosted imagery is restricted to known HTTPS publishers; no ambiguous paths', () => {
+  assert.equal(photoImageUrl({file:'apollo-11.jpg'}, 'https://example.com/data/'),
+    'https://example.com/data/site-photos/apollo-11.jpg');
+  for (const bad of [
+    {file:'../outside.jpg'},
+    {file:'https://lroc.im-ldi.com/img.jpg'},
+    {image_url:'http://lroc.im-ldi.com/img.jpg'},
+    {image_url:'https://example.com/img.jpg'},
+    {image_url:'https://lroc.im-ldi.com@evil.example/img.jpg'},
+    {image_url:'https://user@lroc.im-ldi.com/img.jpg'},
+    {file:'one.jpg',image_url:'https://lroc.im-ldi.com/img.jpg'},
+  ]) assert.equal(photoImageUrl(bad, root), null);
 });

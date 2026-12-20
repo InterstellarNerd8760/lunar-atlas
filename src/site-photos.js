@@ -23,3 +23,26 @@ export function findPhoto(place, photosById) {
   }
   return null;
 }
+
+
+// Local archive assets are preferred. Source-hosted imagery is accepted only
+// over HTTPS from the known scientific image publishers in the manifest.
+const IMAGE_HOSTS = new Set([
+  'lroc.im-ldi.com', 'www.lroc.im-ldi.com', 'shadowcam.im-ldi.com',
+  'science.nasa.gov',
+]);
+
+export function photoImageUrl(photo, dataDirectory) {
+  if (photo.file && !photo.image_url && /^[a-z0-9_-]+\.(jpe?g|png|webp)$/i.test(photo.file)) {
+    return new URL(`site-photos/${photo.file}`, dataDirectory).href;
+  }
+  if (!photo.file && photo.image_url) {
+    try {
+      const url = new URL(photo.image_url);
+      if (url.protocol === 'https:' && IMAGE_HOSTS.has(url.hostname) && !url.username && !url.password && !url.port) {
+        return url.href;
+      }
+    } catch { /* malformed image URL */ }
+  }
+  return null;
+}

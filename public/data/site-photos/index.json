@@ -460,6 +460,126 @@
         "source": "https://www.blueorigin.com/blue-moon",
         "kind": "artist’s concept"
       }
+    },
+    {
+      "id": "site04",
+      "file": "shackleton-rim.jpg",
+      "title": "Orbital mosaic of Shackleton crater’s rim",
+      "caption": "Cropped LRO Narrow Angle Camera orbital orthomosaic of Shackleton’s rim. The bright rim borders terrain in deep shadow.",
+      "credit": "NASA/GSFC/Arizona State University (LROC); DLR stereo processing",
+      "license": "Public domain LROC PDS archive product; attribution requested",
+      "source_page_url": "https://data.lroc.im-ldi.com/lroc/view_rdr_product/NAC_DTM_ESALL_SR12_NACMOS_2M",
+      "kind": "Orbital photograph — regional context"
+    },
+    {
+      "id": "site01",
+      "file": "connecting-ridge.jpg",
+      "title": "Orbital orthophoto of the Shackleton–de Gerlache Connecting Ridge",
+      "caption": "Cropped LRO Narrow Angle Camera orbital view of terrain along the Shackleton–de Gerlache Connecting Ridge, about 1.5 km from the Atlas pin.",
+      "credit": "NASA/GSFC/Arizona State University (LROC)",
+      "license": "Public domain LROC PDS archive product; attribution requested",
+      "source_page_url": "https://data.lroc.im-ldi.com/lroc/view_rdr_product/NAC_DTM_SHACKRDGE02_M139797542_350CM",
+      "kind": "Orbital photograph — regional context"
+    },
+    {
+      "credit": "NASA/GSFC/Arizona State University (LROC)",
+      "license": "Original LROC featured imagery; educational display with credit under LROC terms; source-hosted, not redistributed.",
+      "id": "hakuto-r-m1",
+      "image_url": "https://lroc.im-ldi.com/ckeditor_assets/pictures/1318/content_ispaceImpact_Cover_scale.png",
+      "kind": "Orbital photograph — impact area",
+      "title": "LROC view of the HAKUTO-R Mission 1 impact area",
+      "caption": "LROC NAC image M1437131607R of the observed impact area (47.581° N, 44.094° E). The atlas's approximate catalog pin is not the exact image location.",
+      "source_page_url": "https://lroc.im-ldi.com/images/1302"
+    },
+    {
+      "credit": "NASA/GSFC/Arizona State University (LROC)",
+      "license": "Original LROC featured imagery; educational display with credit under LROC terms; source-hosted, not redistributed.",
+      "id": "luna-25-impact",
+      "image_url": "https://lroc.im-ldi.com/ckeditor_assets/pictures/1346/content_luna25_crater_1100x1100_anot.png",
+      "kind": "Orbital photograph — probable impact area",
+      "title": "LROC view of the likely Luna 25 impact crater",
+      "caption": "Annotated LROC NAC view of a newly identified crater near Luna 25's estimated impact location (57.865° S, 61.36° E). The identification is probable, not definitive.",
+      "source_page_url": "https://lroc.im-ldi.com/images/1311"
+    },
+    {
+      "credit": "NASA/GSFC/Arizona State University (LROC)",
+      "license": "Original LROC featured imagery; educational display with credit under LROC terms; source-hosted, not redistributed.",
+      "id": "clps-im3-reiner-gamma",
+      "image_url": "https://lroc.im-ldi.com/ckeditor_assets/pictures/1052/content_ReinerGamma.jpg",
+      "kind": "Orbital mosaic — regional context",
+      "title": "Reiner Gamma lunar swirl",
+      "caption": "Controlled LROC NAC mosaic of the Reiner Gamma swirl, near the planned IM-3 regional target. This is pre-mission regional imagery, not a confirmed touchdown site or photograph of the spacecraft.",
+      "source_page_url": "https://lroc.im-ldi.com/images/1195"
+    },
+    {
+      "credit": "NASA/GSFC/Arizona State University (LROC)",
+      "license": "Original LROC featured imagery; educational display with credit under LROC terms; source-hosted, not redistributed.",
+      "id": "clps-blueghost3-gruithuisen",
+      "image_url": "https://lroc.im-ldi.com/ckeditor_assets/pictures/839/content_NAC_ROI_GRUITHSNLOB_E362N3197_20M_Recrop.png",
+      "kind": "Orbital mosaic — regional context",
+      "title": "Gruithuisen Domes from lunar orbit",
+      "caption": "A regional LROC NAC mosaic of the Gruithuisen Domes (~55 km across), the named Blue Ghost 3 target area. This is not a confirmed touchdown site.",
+      "source_page_url": "https://lroc.im-ldi.com/images/1133"
+    },
+    {
+      "id": "clps-draper-schrodinger",
+      "image_url": "https://science.nasa.gov/wp-content/uploads/2024/01/20100716.jpg",
+      "kind": "LOLA elevation visualization — regional context",
+      "title": "Schrödinger basin topography",
+      "caption": "NASA elevation visualization of the Schrödinger basin from Lunar Orbiter Laser Altimeter data. This is measured terrain rendered as a map, not a photograph or confirmed landing location.",
+      "credit": "NASA / LRO / LOLA",
+      "license": "NASA-hosted data visualization; source-hosted with attribution.",
+      "source_page_url": "https://science.nasa.gov/image-detail/20100716/"
+    },
+    {
+      "credit": "NASA/GSFC/Arizona State University (LROC)",
+      "license": "Original LROC featured imagery; educational display with credit under LROC terms; source-hosted, not redistributed.",
+      "id": "sl3",
+      "image_url": "https://lroc.im-ldi.com/ckeditor_assets/pictures/1130/content_M1348682369_LRmos.warp.str01.shrunk6x.1100x1100.png",
+      "kind": "Orbital image — regional context",
+      "title": "Oblique LROC view of the Shackleton–de Gerlache ridge",
+      "caption": "Oblique orbital view of the broader connecting-ridge terrain. The particular SL3 footprint is not verified within this image.",
+      "source_page_url": "https://lroc.im-ldi.com/images/1247"
+    },
+    {
+      "credit": "NASA/GSFC/Arizona State University (LROC)",
+      "license": "Original LROC featured imagery; educational display with credit under LROC terms; source-hosted, not redistributed.",
+      "id": "site07",
+      "image_url": "https://lroc.im-ldi.com/news/uploads/SP_Mosaic.400m.grid1.png",
+      "kind": "Orbital mosaic — broad polar context",
+      "title": "South polar mosaic (Peak near Shackleton region)",
+      "caption": "LROC WAC mosaic of the south polar region, covering the latitude of the Peak near Shackleton. This is a broad regional map, not a site-specific closeup.",
+      "source_page_url": "https://lroc.im-ldi.com/images/237"
+    },
+    {
+      "id": "site11",
+      "file": "artemis3-de-gerlache-rim-2.jpg",
+      "kind": "Orbital mosaic — regional context",
+      "title": "de Gerlache Rim low-Sun NAC mosaic",
+      "caption": "The regional low-Sun LROC NAC mosaic product covers the de Gerlache rim terrain reference. The bundled image is not necessarily centered on this pin.",
+      "credit": "NASA/GSFC/Arizona State University (LROC)",
+      "license": "Public domain LROC PDS archive product; attribution requested.",
+      "source_page_url": "https://data.lroc.im-ldi.com/lroc/view_rdr/NAC_ROI_DEGERRIMLO1"
+    },
+    {
+      "credit": "NASA/GSFC/Arizona State University (LROC)",
+      "license": "Original LROC featured imagery; educational display with credit under LROC terms; source-hosted, not redistributed.",
+      "id": "site42",
+      "image_url": "https://lroc.im-ldi.com/news/uploads/SP_Mosaic.400m.grid1.png",
+      "kind": "Orbital mosaic — broad polar context",
+      "title": "South polar mosaic (de Gerlache–Kocher massif region)",
+      "caption": "LROC WAC mosaic of the south polar region, covering the massif's latitude. This is broad regional context, not a dedicated closeup of the massif.",
+      "source_page_url": "https://lroc.im-ldi.com/images/237"
+    },
+    {
+      "id": "shackleton-floor",
+      "image_url": "https://shadowcam.im-ldi.com/ckeditor_assets/pictures/1247/content_M012728826S.map.1100x1100.png",
+      "kind": "ShadowCam orbital image — crater interior",
+      "title": "ShadowCam view of Shackleton's permanently shadowed interior",
+      "caption": "ShadowCam image M012728826S reveals part of the interior wall and floor of Shackleton crater, approximately 2 km across. The frame is not necessarily centered on the atlas pin.",
+      "credit": "NASA/KARI/Arizona State University (ShadowCam)",
+      "license": "Original source-hosted ShadowCam image; reuse rights not independently verified.",
+      "source_page_url": "https://shadowcam.im-ldi.com/images/1284"
     }
   ],
   "note": "Site drawer photographs. Paths are relative to this directory. Credits are also listed in docs/CREDITS.md."
