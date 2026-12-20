@@ -10,6 +10,7 @@ import { bindPopover, closeOpenPopover, makePanelDraggable, el, icons, isTextFie
 import { createTerrain } from './terrain.js';
 import { createHorizonSource } from './horizon.js';
 import { createComparePanel } from './compare.js';
+import { findPhoto, photoKey } from './site-photos.js';
 
 const MOON_RADIUS_METERS = 1_737_400;
 const EYE_METERS = 2.2;
@@ -168,19 +169,6 @@ function noteFinder(notes) {
     return pool.find((note) => normId(note.name) === key)
       || pool.find((note) => key.includes(normId(note.name)) || normId(note.name).includes(key));
   };
-}
-
-function photoKey(value) {
-  return normId(String(value || '').replace(/^artemis region:\s*/i, '').replace(/^(note|artemis3)-/, ''));
-}
-
-function findPhoto(place, photosById) {
-  if (photosById.has(place.id)) return photosById.get(place.id);
-  const keys = new Set([photoKey(place.id), photoKey(place.name)].filter(Boolean));
-  for (const photo of photosById.values()) {
-    if (keys.has(photoKey(photo.id)) || keys.has(photoKey(photo.title))) return photo;
-  }
-  return null;
 }
 
 function findWriteup(place, writeupsById) {
