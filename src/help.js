@@ -8,10 +8,10 @@ export function installHelp(container) {
   panel.append(el('h2', { text: 'Explore Lunar Atlas' }), close);
   const sections = [
     ['Find a place', 'Search for a mission or crater, or choose Random site. Select a site to read its sources and open its surface view. Drag the Moon to orbit and scroll or pinch to zoom. Double-click terrain to focus there.'],
-    ['Free flight', 'WASD moves you relative to your view. Q and E turn. Space rises and C descends. Hold Shift to boost. Drag to look; the pointer stays available to hover site pins. Esc exits. On touch screens, use the thumbstick and Rise / Descend.'],
+    ['Free flight', 'WASD or arrows move relative to your view. Q and E turn; Space rises and C descends. Hold Shift to boost. Minus and plus adjust flight speed. Drag to look; the pointer stays available to hover site pins. The HUD shows altitude above the terrain and speed. Esc exits. On touch screens, use the thumbstick and Rise / Descend.'],
     ['Walk', 'Choose Stand on surface, then Walk. WASD or arrow keys move, Shift runs, and Space jumps. Drag to look. On touch screens, use the thumbstick, Run and Jump. Esc or Exit walk returns to orbit controls.'],
     ['Time and visibility', 'Use the timeline to change the date, play time, or change its speed. Site visibility shows estimated sunlight and Earth visibility for the displayed period. Compare opens a comparison of up to three locations.'],
-    ['Layers and settings', 'Layers (L) controls terrain relief, WAC imagery and feature labels. Relief ×1 uses true scale. Auto increases relief from orbit and returns toward ×1 near the surface. WAC imagery mode displays the image without simulated lighting.'],
+    ['Layers and settings', 'Layers (L) controls terrain relief, WAC imagery, feature labels, optical Sun glare, flight speed and look sensitivity. Relief ×1 uses true scale. Auto increases relief from orbit and returns toward ×1 near the surface. WAC imagery mode displays the image without simulated lighting.'],
     ['Move panels', 'Drag any information panel by its Move panel handle. With the handle focused, arrow keys move it and Home resets its position. Temporary pin labels appear on hover; they do not drag.'],
     ['Pin legend', 'Solid white: landed spacecraft · red: failed landing attempt · dashed gold: approximate landing coordinates · hollow white: potential landing region · small blue diamond: selected terrain feature. Thousands of named craters and other features are searched or shown as zoom-dependent labels, not spacecraft markers. Click Help or press I to reopen this guide.'],
   ];
@@ -116,4 +116,3 @@ export function installHelp(container) {
   });
   // Returning visitors open the standard draggable Help panel from the toolbar or I / ? / F1.
 }
-
