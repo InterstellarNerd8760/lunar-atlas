@@ -2,7 +2,7 @@
 
 The deployed photo JSON and `main` both list 37 primary photos. All 37 referenced JPG files on main were fetched from GitHub and had JPEG signatures. This checks existence/format, not whether every image visually matches its caption or loads in every browser. Six Apollo and 22 robotic landing entries in the current catalog have primary image assignments.
 
-The atlas's actual selectable place collector yields 49 place entries (including repeated region/terrain representations). Before this change 37 entries matched a primary photo, leaving 12 unmatched. This change maps the Mons Mouton PGDA terrain ID `site20` to its already bundled image, for 38/49. Other explicit aliases preserve existing correct assignments. The 37 images are not the same count as matched entries: some pictures serve more than one entry, and four images describe candidate regions with no selectable coordinates.
+The atlas's actual selectable place collector yields 49 place entries (including repeated region/terrain representations). Before this change 36 entries matched a primary photo, leaving 13 unmatched. This change maps the Mons Mouton PGDA terrain ID `site20` to its already bundled image, for 37/49. Other explicit aliases preserve existing correct assignments. The 37 images are not the same count as matched entries: some pictures serve more than one entry, and four images describe candidate regions with no selectable coordinates.
 
 ## Missing on main after the alias fix
 
@@ -13,7 +13,7 @@ The atlas's actual selectable place collector yields 49 place entries (including
 | IM-3 / Reiner Gamma; Draper / Schrödinger; Blue Ghost 3 / Gruithuisen Domes | Source context imagery of the named regions; do not show as final touchdown sites or landed hardware. |
 | Connecting ridge extension; de Gerlache rim; de Gerlache-Kocher massif; Peak near Shackleton; Shackleton floor | Match an appropriate LROC/LOLA product to the actual terrain target; credit and label coverage, e.g. rim versus floor. Do not reuse a geographically related photo without checking its footprint. |
 
-After #33, two of the eleven remaining entries should have photos; re-run the full viewer check before asserting the count.
+After #33, two of the twelve remaining entries should have photos; re-run the full viewer check before asserting the count.
 
 The existing `additionalImage` records use external URLs (including concept illustrations); passing the local-file audit does not verify those URLs, embedded-image availability, or permission to redistribute. Prefer official-source imagery and display a clear attribution and provenance label.
 

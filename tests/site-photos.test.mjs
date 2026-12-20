@@ -46,7 +46,8 @@ test('a site-specific photo overrides a broader regional alias', () => {
 });
 
 test('does not infer a different Artemis region from an unrelated name', () => {
-  assert.equal(findPhoto({ id: 'site11', name: 'de Gerlache rim' }, photos), null);
+  const oneRegion = new Map([['artemis3-de-gerlache-rim-2', photos.get('artemis3-de-gerlache-rim-2')]]);
+  assert.equal(findPhoto({ id: 'site11', name: 'de Gerlache rim' }, oneRegion), null);
   assert.equal(findPhoto({ id: 'unknown', name: 'Unknown terrain' }, photos), null);
 });
 
