@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { blendNormalSpacing, writeTerrainNormal } from './terrain-normal.js?v=render-motion-v1';
 
 // Cube-sphere quadtree. Each of the six faces is a grid of tiles projected onto
 // the 1737.4 km sphere, so the poles are ordinary face centers instead of a
@@ -201,13 +202,16 @@ void main() {
   tw /= tw.x + tw.y + tw.z;
   // Each octave fades before it shrinks below a few pixels, so the grain reads
   // as surface texture instead of aliasing into speckle near the horizon.
-  float fadeFine = 1.0 - smoothstep(120.0, 700.0, distM);
-  float fadeMid = 1.0 - smoothstep(300.0, 2000.0, distM);
+  vec3 texel = fwidth(pm);
+  float footprint = max(max(texel.x, texel.y), texel.z);
+  float fadeFine = (1.0 - smoothstep(120.0, 700.0, distM)) * (1.0 - smoothstep(0.75, 2.0, footprint));
+  float fadeMid = (1.0 - smoothstep(300.0, 2000.0, distM)) * (1.0 - smoothstep(3.0, 8.0, footprint));
   // The coarse octave stands in for relief LOLA cannot resolve, so it mostly
   // gives way inside site DEMs, which carry that relief themselves.
-  float fadeCoarse = (1.0 - smoothstep(400.0, 4000.0, distM)) * mix(0.3, 1.0, vMicroW);
+  float fadeCoarse = (1.0 - smoothstep(400.0, 4000.0, distM)) * mix(0.3, 1.0, vMicroW)
+    * (1.0 - smoothstep(12.0, 32.0, footprint));
   vec3 N = normalize(vNormal);
-  if (fadeCoarse > 0.002) {
+  if (max(max(fadeFine, fadeMid), fadeCoarse) > 0.002) {
     vec4 g2 = grain(pm, tw, 2.0);
     vec4 g8 = grain(pm, tw, 8.0);
     vec4 g32 = grain(pm, tw, 32.0);
@@ -580,7 +584,8 @@ export async function createTerrain({ scene, renderer, dataDirectory, demCatalog
   let statsNear = '';
   let forcedLevel = -1;
 
-  function sampleMeters(x, y, z) {
+  function sampleMeters(x, y, z, resolveNormalSpacing = false) {
+    if (resolveNormalSpacing) normalSpacingM = global.resolutionM;
     const lat = Math.asin(Math.max(-1, Math.min(1, y)));
     const lon = Math.atan2(-z, x);
     let h = sampleGrid(global, lon * 180 / Math.PI, lat * 180 / Math.PI);
@@ -593,12 +598,14 @@ export async function createTerrain({ scene, renderer, dataDirectory, demCatalog
           const rho = Math.hypot(px, py);
           const w = smoothstep(polar.outer, polar.inner, rho);
           h += (hp - h) * w;
+          if (resolveNormalSpacing) normalSpacingM = blendNormalSpacing(normalSpacingM, polar.resolutionM, w);
         }
       }
     }
     let maxDemWeight = 0;
     for (let i = 0; i < loaded.length; i++) {
       h = blendDem(loaded[i], x, y, z, h);
+      if (resolveNormalSpacing) normalSpacingM = blendNormalSpacing(normalSpacingM, loaded[i].resolutionM, demWeight);
       if (!loaded[i].region && demWeight > maxDemWeight) maxDemWeight = demWeight;
     }
     microWeight = 1 - maxDemWeight;
@@ -630,6 +637,9 @@ export async function createTerrain({ scene, renderer, dataDirectory, demCatalog
   // Micro-relief share and fade of the most recent sampleMeters call.
   let microPart = 0;
   let microWeight = 0;
+  // Only requested at mesh vertices, and captured before sampling another point.
+  let normalSpacingM = global.resolutionM;
+  const sampleMacro = (x, y, z) => sampleMeters(x, y, z) - microPart;
 
   // Blend weight of the most recent blendDem call.
   let demWeight = 0;
@@ -786,7 +796,8 @@ export async function createTerrain({ scene, renderer, dataDirectory, demCatalog
     const dir64 = new Float64Array(VERTS * 3);
     const normals = new Float32Array(VERTS * 3);
     const heights = new Float32Array(VERTS);
-    const micro = new Float32Array(STRIDE * STRIDE);
+    const macroHeights = new Float64Array(STRIDE * STRIDE);
+    const normalSpacings = new Float64Array(STRIDE * STRIDE);
     const microW = new Float32Array(VERTS);
     const n = GRID;
     for (let row = 0; row <= n; row++) {
@@ -801,10 +812,11 @@ export async function createTerrain({ scene, renderer, dataDirectory, demCatalog
         dirs[index * 3] = scratch[0];
         dirs[index * 3 + 1] = scratch[1];
         dirs[index * 3 + 2] = scratch[2];
-        let h = sampleMeters(scratch[0], scratch[1], scratch[2]);
+        let h = sampleMeters(scratch[0], scratch[1], scratch[2], true);
         if (h !== h) h = 0;
         heights[index] = h;
-        micro[index] = microPart;
+        macroHeights[index] = h - microPart;
+        normalSpacings[index] = normalSpacingM;
         microW[index] = microWeight;
       }
     }
@@ -827,56 +839,23 @@ export async function createTerrain({ scene, renderer, dataDirectory, demCatalog
 // Coarse tiles meet exactly. A skirt there only draws a dark crease.
     const skirt = tile.level < 7 ? 0 : 20;
 
-    const step = Math.max(tileEdgeMeters(tile.level) / GRID, 40) * INV_R;
-    // Micro-relief slope uses a fixed step so normals match across LOD levels.
-    const microStep = MICRO_SLOPE_STEP_M * INV_R;
-    const probe = [0, 0, 0];
+    // The stencil is resolved per vertex from its active, feathered DEMs.
+    // Unlike tileEdgeMeters(), it remains the same when adjacent LODs meet.
     for (let row = 0; row <= n; row++) {
       for (let col = 0; col <= n; col++) {
         const index = row * STRIDE + col;
-        const dx = dir64[index * 3];
-        const dy = dir64[index * 3 + 1];
-        const dz = dir64[index * 3 + 2];
-        // Geographic slope so normals agree across cube-face borders.
-        let ex = dz;
-        let ez = -dx;
-        let el = Math.hypot(ex, ez);
-        if (el < 1e-6) { ex = 1; ez = 0; el = 1; }
-        ex /= el;
-        ez /= el;
-        const nx = dy * ez - dz * 0;
-        const ny = dz * ex - dx * ez;
-        const nz = dx * 0 - dy * ex;
-        const macro0 = heights[index] - micro[index];
-        const push = (dirx, diry, dirz) => {
-          const px = dx + dirx * step;
-          const py = dy + diry * step;
-          const pz = dz + dirz * step;
-          const plen = Math.hypot(px, py, pz);
-          probe[0] = px / plen;
-          probe[1] = py / plen;
-          probe[2] = pz / plen;
-          const h = sampleMeters(probe[0], probe[1], probe[2]);
-          return h === h ? h - microPart : macro0;
-        };
-        const microSlope = (dirx, diry, dirz) => {
-          if (microW[index] <= 0.001) return 0;
-          const px = dx + dirx * microStep;
-          const py = dy + diry * microStep;
-          const pz = dz + dirz * microStep;
-          const plen = Math.hypot(px, py, pz);
-          const dh = microRelief(px / plen, py / plen, pz / plen) - microRelief(dx, dy, dz);
-          return dh * microW[index] / MICRO_SLOPE_STEP_M;
-        };
-        const slopeE = (push(ex, 0, ez) - macro0) / (step * RADIUS) + microSlope(ex, 0, ez);
-        const slopeN = (push(nx, ny, nz) - macro0) / (step * RADIUS) + microSlope(nx, ny, nz);
-        let nnx = dx - ex * slopeE - nx * slopeN;
-        let nny = dy - 0 * slopeE - ny * slopeN;
-        let nnz = dz - ez * slopeE - nz * slopeN;
-        const nl = Math.hypot(nnx, nny, nnz) || 1;
-        normals[index * 3] = nnx / nl;
-        normals[index * 3 + 1] = nny / nl;
-        normals[index * 3 + 2] = nnz / nl;
+        writeTerrainNormal({
+          dx: dir64[index * 3],
+          dy: dir64[index * 3 + 1],
+          dz: dir64[index * 3 + 2],
+          radiusM: RADIUS,
+          spacingM: normalSpacings[index],
+          macroHeight: macroHeights[index],
+          microWeight: microW[index],
+          sampleMacro,
+          sampleMicro: microRelief,
+          microStepM: MICRO_SLOPE_STEP_M,
+        }, normals, index * 3);
         const s = 1 + heights[index] * INV_R;
         positions[index * 3] = dir64[index * 3] * s - ox;
         positions[index * 3 + 1] = dir64[index * 3 + 1] * s - oy;
@@ -1300,14 +1279,11 @@ export async function createTerrain({ scene, renderer, dataDirectory, demCatalog
 
   function preloadSite(id) {
     const dem = dems.find((entry) => entry.id === id);
+    for (const other of dems) other.pinned = other === dem;
     if (!dem) return Promise.resolve(false);
-    dem.pinned = true;
-    for (const other of dems) {
-      if (other !== dem) other.pinned = false;
-    }
     if (dem.data) return Promise.resolve(true);
     if (!dem.loading) dem.loading = fetchDem(dem).finally(() => { dem.loading = null; });
-    return dem.loading.then(() => true);
+    return dem.loading.then(() => Boolean(dem.data && loaded.includes(dem)));
   }
 
   function surfaceRadius(position) {

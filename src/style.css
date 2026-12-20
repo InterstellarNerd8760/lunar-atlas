@@ -1047,3 +1047,8 @@ a { color: var(--primary); }
 .welcome-screen__start:hover { background:rgb(158 201 255 / .24); }
 @media(max-width:680px) { .welcome-screen__shell { height:calc(100dvh - 2 * var(--edge)); } .welcome-screen__body { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); } .welcome-screen__intro { overflow:visible; padding:12px; border-right:0; border-bottom:1px solid var(--border); } .welcome-screen__intro h1 { margin-bottom:8px; } .welcome-screen__subtitle { margin-bottom:8px; } .welcome-screen__credits { display:none; } .welcome-screen__guide { padding:12px; } .welcome-screen__footer p { display:none; } .welcome-screen__start { width:100%; min-height:44px; } }
 @media(prefers-reduced-motion:reduce) { .welcome-screen { transition:none; } }
+
+.flight-hud { display: block; font-weight: 600; font-variant-numeric: tabular-nums; margin-bottom: 3px; }
+.flight-setting { display: grid; gap: 4px; font-size: 12px; }
+.flight-setting input[type="range"] { width: 100%; }
+

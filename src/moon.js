@@ -1,16 +1,17 @@
-import { installHelp } from './help.js?v=ui-kit-welcome-v3';
+import { installHelp } from './help.js?v=render-motion-v1';
 import * as THREE from 'three';
 import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/controls/OrbitControls.js';
 
-import { addSky } from './sky.js';
+import { addSky } from './sky.js?v=render-motion-v1';
 import { aimAt, levelFlight, transportFlight, turnFlight } from './flight.js';
 import { createFeatureLabels } from './features.js';
-import { createDrawer, createPins, createSiteList } from './sites.js?v=photos-v2';
+import { createDrawer, createPins, createSiteList } from './sites.js?v=render-motion-v1';
 import { bindPopover, closeOpenPopover, makePanelDraggable, el, icons, isTextField, reducedMotion } from './ui.js';
-import { createTerrain } from './terrain.js';
+import { createTerrain } from './terrain.js?v=render-motion-v1';
 import { createHorizonSource } from './horizon.js';
 import { createComparePanel } from './compare.js';
 import { findPhoto, photoKey, photoImageUrl } from './site-photos.js?v=photos-v2';
+import { movementIntent, flightSpeedMps, integrateMotion, resetMotion, transferRadius, motionReadout } from './flight-motion.js?v=render-motion-v1';
 
 const MOON_RADIUS_METERS = 1_737_400;
 const EYE_METERS = 2.2;
@@ -327,7 +328,8 @@ async function loadMoon(container, loadingStatus) {
     onClose: () => clearSelection(),
     onFlyTo: () => { if (currentPlace) focusPlace(currentPlace, { surface: false }); },
     onStand: () => { if (currentPlace) focusPlace(currentPlace); },
-    onEarth: lookAtEarth,
+    onEarth: () => lookAtSkyObject(sky?.earth.position),
+    onSun: () => lookAtSkyObject(sky?.sunPosition),
     onCompare: () => compare?.open(currentPlace),
   });
 
@@ -364,6 +366,7 @@ async function loadMoon(container, loadingStatus) {
 
   const canvas = renderer.domElement;
   let controls;
+  let navigationRevision = 0;
   function createOrbitControls(up) {
     controls?.dispose();
     camera.up.copy(up);
@@ -371,6 +374,7 @@ async function loadMoon(container, loadingStatus) {
     const position = camera.position.clone();
     const orientation = camera.quaternion.clone();
     controls = new OrbitControls(camera, canvas);
+    controls.addEventListener('start', () => { navigationRevision++; });
     camera.position.copy(position);
     camera.quaternion.copy(orientation);
     controls.enablePan = false;
@@ -403,7 +407,7 @@ async function loadMoon(container, loadingStatus) {
     if (walking) leaveFlight();
     else {
       if (freeFlight) leaveFlight(false);
-      if (flight) finishFlight();
+      if (flight) cancelFlight();
       // Drop onto the ground directly below the camera, anywhere on the Moon, facing the horizon.
       walkUp.copy(camera.position).normalize();
       const heading = camera.getWorldDirection(new THREE.Vector3()).projectOnPlane(walkUp);
@@ -442,6 +446,8 @@ async function loadMoon(container, loadingStatus) {
 
   // Layers menu
   let reliefMode = 'auto';
+  let flightSpeedScale = 1;
+  let lookSensitivity = 1;
   const reliefOptions = [['auto', 'Auto'], ['1', '×1'], ['2', '×2'], ['3', '×3'], ['4', '×4']];
   const reliefControl = el('div', { class: 'segmented', role: 'group', 'aria-label': 'Terrain relief' }, reliefOptions.map(([value, label]) => el('button', {
     type: 'button',
@@ -469,13 +475,32 @@ async function loadMoon(container, loadingStatus) {
     ]));
   }
   if (sky) {
+    const glareToggle = el('input', { type: 'checkbox', id: 'layer-sun-glare', checked: true });
+    glareToggle.addEventListener('change', () => sky.setSunGlare(glareToggle.checked));
+    layerRows.push(el('div', { class: 'switch-row' }, [el('label', { for: 'layer-sun-glare', text: 'Sun glare (optical effect)' }), glareToggle]));
     const starsToggle = el('input', { type: 'checkbox', id: 'layer-stars', checked: true });
     starsToggle.addEventListener('change', () => sky.setStars(starsToggle.checked));
-    layerRows.push(el('div', { class: 'switch-row' }, [el('label', { for: 'layer-stars', text: 'Stars' }), starsToggle]));
+    layerRows.push(el('div', { class: 'switch-row' }, [el('label', { for: 'layer-stars', text: 'Stars (dim in surface daylight)' }), starsToggle]));
   }
   const namesToggle = el('input', { type: 'checkbox', id: 'layer-feature-names', checked: true });
   namesToggle.addEventListener('change', () => featureLabels?.setEnabled(namesToggle.checked));
   layerRows.push(el('div', { class: 'switch-row' }, [el('label', { for: 'layer-feature-names', text: 'Feature names' }), namesToggle]));
+  const speedSlider = el('input', { type: 'range', id: 'flight-speed-scale', min: '0.25', max: '4', step: '0.25', value: '1' });
+  const speedLabel = el('label', { for: 'flight-speed-scale', text: 'Flight speed ×1' });
+  function setFlightSpeedScale(value) {
+    flightSpeedScale = THREE.MathUtils.clamp(value, 0.25, 4);
+    speedSlider.value = String(flightSpeedScale);
+    speedLabel.textContent = `Flight speed ×${flightSpeedScale}`;
+  }
+  speedSlider.addEventListener('input', () => setFlightSpeedScale(Number(speedSlider.value)));
+  const sensitivitySlider = el('input', { type: 'range', id: 'flight-sensitivity', min: '0.25', max: '2.5', step: '0.25', value: '1' });
+  const sensitivityLabel = el('label', { for: 'flight-sensitivity', text: 'Look sensitivity ×1' });
+  sensitivitySlider.addEventListener('input', () => {
+    lookSensitivity = Number(sensitivitySlider.value);
+    sensitivityLabel.textContent = `Look sensitivity ×${lookSensitivity}`;
+  });
+  layerRows.push(el('div', { class: 'flight-setting' }, [speedLabel, speedSlider]),
+    el('div', { class: 'flight-setting' }, [sensitivityLabel, sensitivitySlider]));
   const hideUiButton = el('button', {
     type: 'button', class: 'btn', text: 'Hide UI', title: 'Hide UI (H)', 'aria-keyshortcuts': 'H',
     onclick: () => setMoonOnly(true),
@@ -549,7 +574,9 @@ async function loadMoon(container, loadingStatus) {
     },
   });
 
-  const flightHint = el('p', { class: 'flight-hint glass', hidden: true, text: 'Free flight: mouse / drag to look · W A S D move · Q / E turn · Space / C rise / descend · Shift boost · Esc exits' });
+  const flightHintText = el('span');
+  const flightHud = el('span', { class: 'flight-hud' });
+  const flightHint = el('p', { class: 'flight-hint glass', hidden: true }, [flightHud, flightHintText]);
   const touchInput = window.matchMedia('(any-pointer: coarse), (hover: none)');
   const heldPointers = new Map();
   function flightPad(label, directions) {
@@ -578,7 +605,7 @@ async function loadMoon(container, loadingStatus) {
   }
   function moveStick(event) {
     const bounds = joystick.getBoundingClientRect();
-    const radius = bounds.width / 2 - 24;
+    const radius = Math.max(1, bounds.width / 2 - 24);
     let x = (event.clientX - bounds.left - bounds.width / 2) / radius;
     let y = (event.clientY - bounds.top - bounds.height / 2) / radius;
     const length = Math.hypot(x, y);
@@ -675,6 +702,12 @@ async function loadMoon(container, loadingStatus) {
   const viewDirection = new THREE.Vector3();
   const rightDirection = new THREE.Vector3();
   const movement = new THREE.Vector3();
+  const motionVelocity = { forward: 0, right: 0, up: 0 };
+  const motionIntent = { forward: 0, right: 0, up: 0 };
+  const motionDelta = { forward: 0, right: 0, up: 0 };
+  let lastFlightHud = -Infinity;
+  let measuredSpeedMps = 0;
+  const previousPosition = new THREE.Vector3();
   const radialDirection = new THREE.Vector3();
   const scratch = new THREE.Vector3();
 
@@ -705,12 +738,14 @@ async function loadMoon(container, loadingStatus) {
     return `Relief ×${relief.toFixed(1)}${relief > 1 ? ' (exaggerated)' : ' (true scale)'}`;
   }
 
-  // Camera flights: slerp the direction, interpolate altitude in log space.
+  // Camera transfers: ease along a spherical arc with clearance for longer moves.
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
   const fromDir = new THREE.Vector3();
   const toDir = new THREE.Vector3();
   const spin = new THREE.Quaternion();
   const noSpin = new THREE.Quaternion();
+  const upArc = new THREE.Quaternion();
+  const upStep = new THREE.Quaternion();
   function flyTo({ pos, target, up, fov, minDistance = 1.012, maxPolarAngle = Math.PI }, instant = false) {
     if (freeFlight) leaveFlight();
     flight = {
@@ -734,23 +769,44 @@ async function loadMoon(container, loadingStatus) {
     camera.lookAt(controls.target);
     controls.update();
   }
+  // Interrupt a scripted transfer at the current camera pose; finishing it
+  // here used to teleport to the destination as soon as the user touched it.
+  function cancelFlight() {
+    if (!flight) return;
+    const target = controls.target.clone();
+    const distance = camera.position.distanceTo(target);
+    flight = null;
+    createOrbitControls(camera.up.clone());
+    controls.target.copy(target);
+    controls.minDistance = Math.min(1.2 / MOON_RADIUS_METERS, distance * 0.5);
+    controls.maxDistance = Math.max(8, distance * 1.1);
+    controls.maxPolarAngle = Math.PI;
+    controls.update();
+  }
   function stepFlight(dt) {
     flight.t = Math.min(1, flight.t + dt / flight.duration);
     if (flight.t >= 1) { finishFlight(); return; }
     const e = ease(flight.t);
     const r0 = flight.fromPos.length();
     const r1 = flight.toPos.length();
-    const base = Math.min(r0, r1) - 1e-6;
-    const altitude = Math.exp(THREE.MathUtils.lerp(Math.log(r0 - base), Math.log(r1 - base), e));
     fromDir.copy(flight.fromPos).normalize();
     toDir.copy(flight.toPos).normalize();
     spin.setFromUnitVectors(fromDir, toDir);
     noSpin.identity().slerp(spin, e);
-    camera.position.copy(fromDir).applyQuaternion(noSpin).multiplyScalar(base + altitude);
-    camera.up.copy(flight.fromUp).lerp(flight.toUp, e).normalize();
+    const angle = fromDir.angleTo(toDir);
+    camera.position.copy(fromDir).applyQuaternion(noSpin).multiplyScalar(transferRadius(r0, r1, angle, e));
+    // Interpolate the up direction along an arc; linear interpolation may
+    // collapse to zero during an antipodal pole-to-pole transfer.
+    upArc.setFromUnitVectors(flight.fromUp, flight.toUp);
+    upStep.identity().slerp(upArc, e);
+    camera.up.copy(flight.fromUp).applyQuaternion(upStep).normalize();
     camera.fov = THREE.MathUtils.lerp(flight.fromFov, flight.toFov, e);
     camera.updateProjectionMatrix();
     scratch.copy(flight.fromTarget).lerp(flight.toTarget, e);
+    if (scratch.distanceToSquared(camera.position) < 1e-12) {
+      camera.getWorldDirection(viewDirection);
+      scratch.copy(camera.position).addScaledVector(viewDirection, 600 / MOON_RADIUS_METERS);
+    }
     controls.target.copy(scratch);
     camera.lookAt(scratch);
   }
@@ -841,6 +897,7 @@ async function loadMoon(container, loadingStatus) {
   }
 
   function clearSelection() {
+    navigationRevision++;
     currentPlace = null;
     drawer.hide();
     hideFeatureNote();
@@ -855,7 +912,6 @@ async function loadMoon(container, loadingStatus) {
     sky?.analyze(scratch.clone().multiplyScalar(1 + (terrain.sampleMeters(scratch) || 0) / MOON_RADIUS_METERS), place.name);
   }
 
-  let navigationRevision = 0;
   function focusPlace(place, { surface = true, instant = false } = {}) {
     const revision = ++navigationRevision;
     if (!place) {
@@ -886,25 +942,33 @@ async function loadMoon(container, loadingStatus) {
     terrain.preloadSite(place.id).then((loaded) => {
       if (currentPlace !== place || !loaded || !surface || freeFlight || navigationRevision !== revision) return;
       const eye = surfaceEye(place.lat, place.lon, place);
-      if (flight) Object.assign(flight, { toPos: eye.pos, toTarget: eye.target });
-      else flyTo(eye, true);
+      const oldDestination = flight?.toPos || camera.position;
+      if (oldDestination.distanceTo(eye.pos) * MOON_RADIUS_METERS > 0.05) {
+        // Retarget smoothly from the current pose only while the original
+        // selection still owns navigation (never after user input).
+        flyTo(eye);
+      }
     });
   }
 
-  function lookAtEarth() {
-    if (!sky) return;
-    // Orbit constraints are inappropriate for looking out from a fixed observer.
-    // Do not request pointer lock: the drawer and timeline remain usable.
+  function lookAtSkyObject(position) {
+    if (!position) return;
+    // Preserve observer position; only change the heading. Leave walk mode
+    // for arbitrary sky directions, and don't steal pointer lock.
+    if (walking) leaveFlight(false);
     if (!freeFlight) enterFlight(false);
-    aimAt(camera, sky.earth.position);
+    clearFlightInput();
+    aimAt(camera, position);
   }
 
   function updateFlightLook(deltaX, deltaY) {
-    turnFlight(camera, -deltaX * 0.002, -deltaY * 0.002);
+    turnFlight(camera, -deltaX * 0.002 * lookSensitivity, -deltaY * 0.002 * lookSensitivity);
   }
 
   function clearFlightInput() {
     keys.clear();
+    resetMotion(motionVelocity);
+    measuredSpeedMps = 0;
     heldPointers.clear();
     resetStick();
     setTouchRun(false);
@@ -920,11 +984,11 @@ async function loadMoon(container, loadingStatus) {
     container.classList.toggle('touch-walk-active', showTouch && walking);
     flightHint.hidden = !freeFlight;
     if (showTouch) {
-      flightHint.textContent = walking ? 'Thumbstick to move · Drag to look · Run toggles speed' : 'Thumbstick to move · Drag to look · Rise / Descend';
+      flightHintText.textContent = walking ? 'Thumbstick · Drag to look · Run / Jump' : 'Thumbstick · Drag to look · Rise / Descend';
     } else {
-      flightHint.textContent = walking
-        ? 'Walk: W A S D / arrows move · Drag to look · Shift run · Space jump · Esc exits'
-        : 'Free flight: mouse / drag to look · W A S D move · Q / E turn · Space / C rise / descend · Shift boost · Esc exits';
+      flightHintText.textContent = walking
+        ? 'WASD / arrows · Drag to look · Shift run · Space jump · Esc exits'
+        : 'WASD / arrows · Drag to look · Q / E turn · Space / C rise / descend · Shift boost · − / + speed · Esc exits';
     }
   }
 
@@ -957,7 +1021,7 @@ async function loadMoon(container, loadingStatus) {
 
   function enterFlight(lockPointer = false) {
     navigationRevision++;
-    if (flight) finishFlight();
+    if (flight) cancelFlight();
     freeFlight = true;
     clearFlightInput();
     controls.enabled = false;
@@ -986,7 +1050,8 @@ async function loadMoon(container, loadingStatus) {
 
   canvas.addEventListener('dblclick', (event) => {
     if (freeFlight) return;
-    if (flight) finishFlight();
+    if (flight) cancelFlight();
+    navigationRevision++;
     const bounds = canvas.getBoundingClientRect();
     const pointer = new THREE.Vector2(
       ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
@@ -1016,8 +1081,12 @@ async function loadMoon(container, loadingStatus) {
   canvas.addEventListener('mousemove', (event) => {
     if (freeFlight && document.pointerLockElement === canvas) updateFlightLook(event.movementX, event.movementY);
   });
+  canvas.addEventListener('pointerdown', () => {
+    navigationRevision++;
+    if (flight) cancelFlight();
+    canvas.focus({ preventScroll: true });
+  }, { capture: true });
   canvas.addEventListener('pointerdown', (event) => {
-    if (flight) finishFlight();
     if (!freeFlight || lookPointer || event.button !== 0 || document.pointerLockElement === canvas) return;
     if (event.pointerType === 'touch') event.preventDefault();
     lookPointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
@@ -1038,6 +1107,12 @@ async function loadMoon(container, loadingStatus) {
     if (freeFlight && document.pointerLockElement !== canvas) leaveFlight(false);
   });
 
+  // Timeline sliders, buttons, search fields and draggable panel handles
+  // retain keyboard access even in flight.
+  function flightUiTarget(target) {
+    return isTextField(target) || (target instanceof HTMLElement &&
+      target.matches('button, input, textarea, select, a[href], [role="menuitemradio"], [role="slider"]'));
+  }
   const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'Space', 'KeyC', 'ShiftLeft', 'ShiftRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
   document.addEventListener('keydown', (event) => {
     const moonOnly = container.classList.contains('moon-only');
@@ -1050,10 +1125,15 @@ async function loadMoon(container, loadingStatus) {
     if (event.code === 'Escape' && closeOpenPopover()) { event.preventDefault(); return; }
     if (freeFlight) {
       if (event.code === 'Escape') leaveFlight();
-      else if (!isTextField(event.target) && !event.metaKey && !event.ctrlKey && !event.altKey && movementKeys.has(event.code)) {
-        event.preventDefault();
-        if (event.code === 'Space' && !event.repeat) jump();
-        keys.add(event.code);
+      else if (!flightUiTarget(event.target) && !event.metaKey && !event.ctrlKey && !event.altKey) {
+        if (!walking && ['Minus', 'Equal', 'NumpadSubtract', 'NumpadAdd'].includes(event.code)) {
+          event.preventDefault();
+          if (!event.repeat) setFlightSpeedScale(flightSpeedScale * (['Minus', 'NumpadSubtract'].includes(event.code) ? 0.5 : 2));
+        } else if (movementKeys.has(event.code)) {
+          event.preventDefault();
+          if (event.code === 'Space' && !event.repeat) jump();
+          keys.add(event.code);
+        }
       }
       return;
     }
@@ -1086,7 +1166,7 @@ async function loadMoon(container, loadingStatus) {
   document.addEventListener('keyup', (event) => { keys.delete(event.code); });
   window.addEventListener('blur', clearFlightInput);
   document.addEventListener('visibilitychange', clearFlightInput);
-  document.addEventListener('focusin', (event) => { if (isTextField(event.target)) keys.clear(); });
+  document.addEventListener('focusin', (event) => { if (freeFlight && flightUiTarget(event.target)) clearFlightInput(); });
 
   function resize() {
     const width = container.clientWidth;
@@ -1136,8 +1216,8 @@ async function loadMoon(container, loadingStatus) {
   };
 
   renderer.setAnimationLoop((now) => {
-    const deltaSeconds = Math.min((now - previousFrame) / 1000, 0.05);
-    const realDelta = Math.min((now - previousFrame) / 1000, 1);
+    const deltaSeconds = Math.max(0, Math.min((now - previousFrame) / 1000, 0.05));
+    const realDelta = Math.max(0, Math.min((now - previousFrame) / 1000, 1));
     previousFrame = now;
     fpsFrames++;
     if (now - fpsStamp > 500) {
@@ -1148,26 +1228,24 @@ async function loadMoon(container, loadingStatus) {
 
     sky?.timeline.tick(realDelta);
 
+    previousPosition.copy(camera.position);
     if (flight) {
-      stepFlight(realDelta);
+      stepFlight(Math.min(realDelta, 0.1));
     } else if (walking) {
       // Reuse scratch vectors; walking never requests DEM loads.
       radialDirection.copy(camera.position).normalize();
       camera.getWorldDirection(viewDirection).projectOnPlane(radialDirection).normalize();
       rightDirection.crossVectors(viewDirection, radialDirection).normalize();
-      movement.copy(viewDirection).multiplyScalar(-stick.y).addScaledVector(rightDirection, stick.x);
-      if (keys.has('KeyW') || keys.has('ArrowUp')) movement.add(viewDirection);
-      if (keys.has('KeyS') || keys.has('ArrowDown')) movement.sub(viewDirection);
-      if (keys.has('KeyD') || keys.has('ArrowRight')) movement.add(rightDirection);
-      if (keys.has('KeyA') || keys.has('ArrowLeft')) movement.sub(rightDirection);
+      const running = touchRunning || keys.has('ShiftLeft') || keys.has('ShiftRight');
+      const speed = running ? 4 : 1.5;
+      movementIntent(keys, stick, true, motionIntent);
+      integrateMotion(motionVelocity, motionIntent, speed, 4, deltaSeconds, motionDelta);
+      movement.copy(viewDirection).multiplyScalar(motionDelta.forward).addScaledVector(rightDirection, motionDelta.right);
       let swayTarget = 0;
       if (movement.lengthSq() > 0) {
-        if (movement.lengthSq() > 1) movement.normalize();
-        const running = touchRunning || keys.has('ShiftLeft') || keys.has('ShiftRight');
-        const speed = running ? 4 : 1.5;
-        camera.position.addScaledVector(movement, speed * deltaSeconds / MOON_RADIUS_METERS);
+        camera.position.addScaledVector(movement, 1 / MOON_RADIUS_METERS);
         if (jumpHeight === 0 && jumpVelocity === 0 && !reducedMotion.matches) {
-          const stride = movement.length();
+          const stride = Math.min(1, movement.length() / (speed * Math.max(deltaSeconds, 1e-6)));
           walkSwayPhase += deltaSeconds * stride * (running ? 8.5 : 5.5);
           swayTarget = Math.sin(walkSwayPhase) * stride * (running ? 0.026 : 0.016);
         }
@@ -1189,22 +1267,23 @@ async function loadMoon(container, loadingStatus) {
       camera.updateMatrixWorld();
       camera.getWorldDirection(viewDirection);
       rightDirection.setFromMatrixColumn(camera.matrixWorld, 0).normalize();
-      movement.copy(viewDirection).multiplyScalar(-stick.y).addScaledVector(rightDirection, stick.x);
-      if (activeKeys.has('KeyW')) movement.add(viewDirection);
-      if (activeKeys.has('KeyS')) movement.sub(viewDirection);
-      if (activeKeys.has('KeyD')) movement.add(rightDirection);
-      if (activeKeys.has('KeyA')) movement.sub(rightDirection);
       radialDirection.copy(camera.position).normalize();
-      if (activeKeys.has('Space')) movement.add(radialDirection);
-      if (activeKeys.has('KeyC')) movement.sub(radialDirection);
+      const altitudeM = (camera.position.length() - terrain.surfaceRadius(camera.position)) * MOON_RADIUS_METERS;
+      const boosted = activeKeys.has('ShiftLeft') || activeKeys.has('ShiftRight');
+      const speed = flightSpeedMps(altitudeM, flightSpeedScale, boosted);
+      movementIntent(activeKeys, stick, false, motionIntent);
+      integrateMotion(motionVelocity, motionIntent, speed, flightSpeedMps(altitudeM, flightSpeedScale, true), deltaSeconds, motionDelta);
+      movement.copy(viewDirection).multiplyScalar(motionDelta.forward)
+        .addScaledVector(rightDirection, motionDelta.right).addScaledVector(radialDirection, motionDelta.up);
+      // Radial rise/descend and pitched view-forward aren't orthogonal.
+      // Cap their combined displacement without changing existing steering.
+      movement.clampLength(0, Math.hypot(motionDelta.forward, motionDelta.right, motionDelta.up));
       if (movement.lengthSq() > 0) {
-        if (movement.lengthSq() > 1) movement.normalize();
-        const groundR = terrain.surfaceRadius(camera.position);
-        const altitude = camera.position.length() - groundR;
-        let speed = THREE.MathUtils.clamp(altitude * 0.28, 2 / MOON_RADIUS_METERS, 0.5);
-        if (activeKeys.has('ShiftLeft') || activeKeys.has('ShiftRight')) speed *= 4;
-        camera.position.addScaledVector(movement, speed * deltaSeconds);
-        if (camera.position.length() > 18) camera.position.setLength(18);
+        camera.position.addScaledVector(movement, 1 / MOON_RADIUS_METERS);
+        if (camera.position.length() > 18) {
+          camera.position.setLength(18);
+          resetMotion(motionVelocity);
+        }
         transportFlight(camera, radialDirection);
       }
     } else {
@@ -1221,8 +1300,20 @@ async function loadMoon(container, loadingStatus) {
     const radiusNow = radialDirection.length();
     if (radiusNow > 1e-4) {
       const ground = terrain.surfaceRadius(radialDirection) + 1.15 / MOON_RADIUS_METERS;
-      if (radiusNow < ground) radialDirection.multiplyScalar(ground / radiusNow);
+      if (radiusNow < ground) {
+        radialDirection.multiplyScalar(ground / radiusNow);
+        if (freeFlight && !walking) resetMotion(motionVelocity);
+      }
       camera.position.copy(radialDirection);
+    }
+
+    if (freeFlight) {
+      measuredSpeedMps = deltaSeconds > 0 ? camera.position.distanceTo(previousPosition) * MOON_RADIUS_METERS / deltaSeconds : 0;
+      if (now - lastFlightHud >= 200) {
+        const altitudeM = (camera.position.length() - terrain.surfaceRadius(camera.position)) * MOON_RADIUS_METERS;
+        flightHud.textContent = `${walking ? 'Walk' : 'Free flight ×' + flightSpeedScale} · ${motionReadout(altitudeM)} AGL · ${motionReadout(measuredSpeedMps, '/s')}`;
+        lastFlightHud = now;
+      }
     }
 
     if (sky?.earth) {
@@ -1250,6 +1341,13 @@ async function loadMoon(container, loadingStatus) {
     camera.updateMatrixWorld();
     pins.update(camera, (direction) => terrain.surfaceRadius(direction), container.clientWidth, container.clientHeight, realDelta);
     featureLabels?.update(camera, (direction) => terrain.surfaceRadius(direction), container.clientWidth, container.clientHeight, realDelta);
+    if (sky) {
+      const cameraRadius = camera.position.length();
+      const altitudeM = cameraRadius < 1.04
+        ? (cameraRadius - terrain.surfaceRadius(camera.position)) * MOON_RADIUS_METERS
+        : Infinity;
+      sky.placeSun(camera.position, altitudeM);
+    }
     renderer.render(scene, camera);
     if (swayView) {
       camera.quaternion.copy(walkOrientation);

@@ -199,7 +199,7 @@ function sourceLabel(url, index, total) {
   }
 }
 
-export function createDrawer(container, { onClose, onFlyTo, onStand, onEarth, onCompare }) {
+export function createDrawer(container, { onClose, onFlyTo, onStand, onEarth, onSun, onCompare }) {
   const title = el('h2', { class: 'drawer__title', id: 'drawer-title' });
   const statusChip = el('span', { class: 'status-chip' });
   const coordsText = el('span', { class: 'mono' });
@@ -234,6 +234,7 @@ export function createDrawer(container, { onClose, onFlyTo, onStand, onEarth, on
     el('button', { type: 'button', class: 'btn btn--outline', text: 'View from above', onclick: () => onFlyTo() }),
     el('button', { type: 'button', class: 'btn btn--outline', text: 'Stand on surface', onclick: () => onStand() }),
     el('button', { type: 'button', class: 'btn btn--outline', text: 'Look at Earth', onclick: () => onEarth() }),
+    el('button', { type: 'button', class: 'btn btn--outline', text: 'Look at Sun', onclick: () => onSun?.() }),
     el('button', { type: 'button', class: 'btn btn--outline', text: 'Compare', title: 'Add this site to the side-by-side comparison', onclick: () => onCompare?.() }),
   ]);
 
