@@ -290,17 +290,32 @@ export function createDrawer(container, { onClose, onFlyTo, onStand, onEarth, on
       copyButton.hidden = !hasCoords;
       imageSlot.hidden = isPoint;
       imageFrame.replaceChildren();
+      imageCaption.replaceChildren();
+      imageFrame.classList.toggle('image-slot__frame--context', Boolean(note?.imageKind));
       if (note?.image) {
-        imageFrame.append(el('img', {
-          src: note.image,
+        const img = el('img', {
           alt: note.imageAlt || place.name,
           loading: 'lazy',
           decoding: 'async',
-        }));
-        imageCaption.textContent = [note.imageCaption, note.imageCredit && `Credit: ${note.imageCredit}`].filter(Boolean).join(' · ');
+          referrerpolicy: 'no-referrer',
+        });
+        img.addEventListener('error', () => {
+          // A slow request belonging to the previous site must not replace
+          // the image for the newly selected site.
+          if (img.parentNode === imageFrame) {
+            imageFrame.replaceChildren(el('span', { text: note.imageSource ? 'Image unavailable — open the original source below.' : 'Image unavailable.' }));
+          }
+        }, { once: true });
+        imageFrame.append(img);
+        img.src = note.image;
+        const caption = [note.imageKind, note.imageCaption, note.imageCredit && `Credit: ${note.imageCredit}`].filter(Boolean).join(' · ');
+        imageCaption.append(document.createTextNode(caption));
+        if (note.imageSource) {
+          if (caption) imageCaption.append(document.createTextNode(' · '));
+          imageCaption.append(el('a', { href: note.imageSource, target: '_blank', rel: 'noopener noreferrer', text: 'Original source' }));
+        }
       } else {
         imageFrame.textContent = 'No image yet';
-        imageCaption.textContent = '';
       }
       imageCaption.hidden = !imageCaption.textContent;
       relatedFrame.replaceChildren();

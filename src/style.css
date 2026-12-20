@@ -429,6 +429,8 @@ a { color: var(--primary); }
   font-size: 12px;
 }
 .image-slot__frame img { width: 100%; height: 100%; object-fit: cover; }
+.image-slot__frame--context img { object-fit: contain; }
+.image-slot figcaption a { color: var(--foreground); text-decoration: underline; }
 
 .drawer section { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
 .drawer section p { margin: 0; }

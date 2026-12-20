@@ -5,11 +5,12 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.180.0/exampl
 import { addSky } from './sky.js';
 import { aimAt, levelFlight, transportFlight, turnFlight } from './flight.js';
 import { createFeatureLabels } from './features.js';
-import { createDrawer, createPins, createSiteList } from './sites.js?v=mission-photo-v5';
+import { createDrawer, createPins, createSiteList } from './sites.js?v=photos-v2';
 import { bindPopover, closeOpenPopover, makePanelDraggable, el, icons, isTextField, reducedMotion } from './ui.js';
 import { createTerrain } from './terrain.js';
 import { createHorizonSource } from './horizon.js';
 import { createComparePanel } from './compare.js';
+import { findPhoto, photoKey, photoImageUrl } from './site-photos.js?v=photos-v2';
 
 const MOON_RADIUS_METERS = 1_737_400;
 const EYE_METERS = 2.2;
@@ -170,19 +171,6 @@ function noteFinder(notes) {
   };
 }
 
-function photoKey(value) {
-  return normId(String(value || '').replace(/^artemis region:\s*/i, '').replace(/^(note|artemis3)-/, ''));
-}
-
-function findPhoto(place, photosById) {
-  if (photosById.has(place.id)) return photosById.get(place.id);
-  const keys = new Set([photoKey(place.id), photoKey(place.name)].filter(Boolean));
-  for (const photo of photosById.values()) {
-    if (keys.has(photoKey(photo.id)) || keys.has(photoKey(photo.title))) return photo;
-  }
-  return null;
-}
-
 function findWriteup(place, writeupsById) {
   if (writeupsById.has(place.id)) return writeupsById.get(place.id);
   const keys = new Set([photoKey(place.id), photoKey(place.name)].filter(Boolean));
@@ -209,10 +197,11 @@ function attachPhoto(note, place, photosById, dataDirectory) {
   if (!photo) return note;
   return {
     ...(note || {}),
-    image: new URL(photo.file.includes('/') ? photo.file : `site-photos/${photo.file}`, dataDirectory).href,
+    image: photoImageUrl(photo, dataDirectory),
     imageAlt: photo.title || place.name,
     imageCaption: photo.caption,
     imageCredit: photo.credit,
+    imageKind: photo.kind || null,
     additionalImage: photo.additionalImage || null,
     imageSource: photo.source_page_url || null,
   };
@@ -241,7 +230,7 @@ async function loadMoon(container, loadingStatus) {
     fetch(new URL('site-dems/index.json', dataDirectory)),
     fetch(new URL('site-previews/index.json?v=clps-final-2026', dataDirectory)),
     fetch(new URL('site-notes.json', dataDirectory)),
-    fetch(new URL('site-photos/index.json?v=audit-2026-11-15', dataDirectory)),
+    fetch(new URL('site-photos/index.json?v=photos-v2', dataDirectory)),
     fetch(new URL('landing-sites.csv?v=pin-status-v2', dataDirectory)),
     fetch(new URL('site-writeups.json?v=audit-2026-11-15', dataDirectory)),
     fetch(new URL('features.json', dataDirectory)),
